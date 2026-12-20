@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina virtual</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1e1d2b;color:#f2f2f7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+/* lobby */
+#lobby{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#3b3a5c,#1e1d2b 70%);overflow:auto;padding:20px}
+.card{background:#2a2940;border:1px solid #3e3c5c;border-radius:18px;padding:28px;width:min(760px,100%);display:grid;grid-template-columns:200px 1fr;gap:28px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+@media(max-width:640px){.card{grid-template-columns:1fr}}
+h1{margin:0 0 4px;font-size:26px}
+.sub{color:#b8b6d6;margin:0 0 18px;font-size:14px;line-height:1.4}
+#preview{width:200px;height:200px;background:#c99a6b;border-radius:14px;image-rendering:pixelated;display:block}
+label{display:block;font-size:13px;color:#b8b6d6;margin:12px 0 6px}
+input[type=text]{width:100%;padding:11px 13px;border-radius:10px;border:1px solid #4a4870;background:#1e1d2b;color:#fff;font-size:15px;outline:none}
+input[type=text]:focus{border-color:#6c8cff}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:50%;border:3px solid transparent;padding:0}
+.sw.on{border-color:#fff}
+.chip{padding:5px 11px;border-radius:20px;border:1px solid #4a4870;background:#1e1d2b;color:#ddd;font-size:13px}
+.chip.on{background:#6c8cff;border-color:#6c8cff;color:#fff}
+.check{display:flex;align-items:center;gap:8px;margin-top:14px;color:#ddd;font-size:14px}
+#enter{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;background:#5b7cfa;color:#fff;font-size:16px;font-weight:600}
+#enter:hover{background:#6c8cff}
+.hint{font-size:12px;color:#8d8bb0;margin-top:10px;line-height:1.4}
+/* juego */
+#game{position:fixed;inset:0;display:block;cursor:pointer}
+#topbar{position:fixed;top:12px;left:12px;display:flex;gap:8px;align-items:center;z-index:5}
+.pill{background:rgba(30,29,43,.85);border:1px solid #3e3c5c;border-radius:20px;padding:7px 13px;font-size:13px;backdrop-filter:blur(6px)}
+#copy-link{background:#5b7cfa;border:0;color:#fff;border-radius:20px;padding:7px 13px;font-size:13px}
+#zone{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(74,111,165,.92)}
+#videos{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6;max-width:calc(100vw - 560px);flex-wrap:wrap;justify-content:center}
+@media(max-width:900px){#videos{top:52px;max-width:96vw}}
+.vtile{position:relative;width:150px;height:112px;border-radius:12px;overflow:hidden;background:#000;border:2px solid #3e3c5c;cursor:zoom-in;flex:none}
+.vtile.big{width:240px;height:135px}
+.vtile video{width:100%;height:100%;object-fit:cover}
+.vtile.big video{object-fit:contain}
+.vtile span{position:absolute;left:6px;bottom:5px;font-size:11px;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:8px}
+.vtile.zoomed{position:fixed;inset:5vh 5vw;width:auto;height:auto;z-index:50;cursor:zoom-out}
+.vtile.zoomed video{object-fit:contain}
+#dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(30,29,43,.9);border:1px solid #3e3c5c;padding:7px;border-radius:16px;z-index:5;backdrop-filter:blur(6px);flex-wrap:wrap;justify-content:center;max-width:96vw}
+#dock>button,#emotes button{background:#34334f;border:0;color:#fff;border-radius:11px;padding:7px 10px;font-size:19px;display:flex;flex-direction:column;align-items:center;min-width:54px}
+#dock small,#emotes small{font-size:10px;color:#b8b6d6;margin-top:2px}
+#dock>button:hover,#emotes button:hover{background:#44436a}
+#dock>button.off{background:#7a2e3b}
+#dock>button.on{background:#2e7a4f}
+#dock>button.notify{box-shadow:0 0 0 2px #f2b134}
+#b-leave{background:#5a2333!important}
+#emotes{display:flex;gap:4px;padding:0 4px;border-left:1px solid #3e3c5c;border-right:1px solid #3e3c5c}
+#emotes button{min-width:40px;padding:6px}
+#people{position:fixed;right:12px;top:12px;width:230px;max-height:calc(100vh - 110px);overflow:auto;background:rgba(30,29,43,.9);border:1px solid #3e3c5c;border-radius:14px;padding:10px;z-index:5;backdrop-filter:blur(6px)}
+#people.closed{display:none}
+#people h3{margin:2px 4px 8px;font-size:14px}
+#people ul{list-style:none;margin:0;padding:0}
+#people li{display:flex;align-items:center;gap:8px;padding:5px;border-radius:9px;cursor:pointer}
+#people li:hover{background:#34334f}
+#people li canvas{image-rendering:pixelated;background:#3e3c5c;border-radius:8px;flex:none}
+#people li div{flex:1;min-width:0}
+#people li b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#people li small{color:#8d8bb0;font-size:11px}
+#chat{position:fixed;left:12px;bottom:90px;width:320px;height:300px;background:rgba(30,29,43,.92);border:1px solid #3e3c5c;border-radius:14px;display:flex;flex-direction:column;z-index:5;backdrop-filter:blur(6px)}
+#chat.closed{display:none}
+#chat-log{flex:1;overflow:auto;padding:10px;font-size:13px;line-height:1.45;word-wrap:break-word}
+#chat-form{display:flex;border-top:1px solid #3e3c5c}
+#chat-input{flex:1;border:0;background:transparent;color:#fff;padding:11px;outline:none;font-size:14px}
+#help{position:fixed;left:12px;bottom:14px;font-size:11px;color:#c9c7e6;background:rgba(30,29,43,.75);padding:6px 10px;border-radius:10px;z-index:4;line-height:1.5;max-width:260px}
+@media(max-width:900px){#help{display:none}}
+#toasts{position:fixed;top:60px;right:260px;display:flex;flex-direction:column;gap:6px;z-index:20}
+@media(max-width:900px){#toasts{right:12px;top:auto;bottom:100px}}
+.toast{background:#2a2940;border:1px solid #4a4870;padding:9px 14px;border-radius:10px;font-size:13px;transition:.4s;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast.out{opacity:0;transform:translateX(20px)}
+.unlock{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:60;padding:16px 24px;border-radius:14px;border:0;background:#5b7cfa;color:#fff;font-size:17px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<section id="lobby">
+  <form class="card" id="lobby-form" autocomplete="off">
+    <div>
+      <canvas id="preview" width="200" height="200"></canvas>
+      <p class="hint">Así te verán los demás. Muévete con las flechas o WASD, o haz clic donde quieras ir.</p>
+    </div>
+    <div>
+      <h1>🏢 Oficina virtual</h1>
+      <p class="sub">Habla con quien tengas cerca, como en una oficina de verdad. Todo va directo entre navegadores: no hay servidor ni cuentas.</p>
+      <label for="name">Tu nombre</label>
+      <input type="text" id="name" maxlength="20" placeholder="Ej. Boris" required>
+      <label>Camiseta</label><div class="row" id="sw-shirt"></div>
+      <label>Piel</label><div class="row" id="sw-skin"></div>
+      <label>Pelo</label><div class="row" id="sw-hair"></div>
+      <div class="row" id="sw-style" style="margin-top:8px"></div>
+      <label for="room">Nombre de la oficina (todos deben escribir el mismo)</label>
+      <input type="text" id="room" maxlength="40" required>
+      <label class="check"><input type="checkbox" id="want-cam"> Entrar con la cámara encendida</label>
+      <button id="enter" type="submit">Entrar a la oficina</button>
+      <p class="hint">El navegador te pedirá permiso para el micrófono. Recomendado: Chrome, Edge o Firefox, con auriculares para evitar eco.</p>
+    </div>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <canvas id="game"></canvas>
+  <div id="topbar">
+    <span class="pill">🏢 <b id="room-name"></b></span>
+    <span class="pill" id="status">Conectando…</span>
+    <button id="copy-link">🔗 Invitar</button>
+  </div>
+  <div id="zone" class="pill" hidden></div>
+  <div id="videos"></div>
+  <aside id="people"><h3>👥 En la oficina (<span id="people-count">1</span>)</h3><ul id="people-list"></ul></aside>
+  <div id="chat" class="closed">
+    <div id="chat-log"></div>
+    <form id="chat-form"><input id="chat-input" type="text" maxlength="300" placeholder="Escribe un mensaje para todos…" autocomplete="off"></form>
+  </div>
+  <div id="help">Flechas/WASD o clic: moverse · Rueda: zoom · M: micro · C: cámara · 1-6: emojis · Enter: chat</div>
+  <nav id="dock">
+    <button id="b-mic"></button>
+    <button id="b-cam"></button>
+    <button id="b-scr"></button>
+    <div id="emotes"></div>
+    <button id="b-chat">💬<small>Chat</small></button>
+    <button id="b-people">👥<small>Gente</small></button>
+    <button id="b-leave">🚪<small>Salir</small></button>
+  </nav>
+  <div id="audios" hidden></div>
+</section>
+<div id="toasts"></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
